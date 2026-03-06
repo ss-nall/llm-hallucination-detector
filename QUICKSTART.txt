@@ -1,0 +1,172 @@
+QUICK START GUIDE
+=================
+
+1. SETUP VIRTUAL ENVIRONMENT (Windows PowerShell)
+   -----------------------------------------------
+   cd hallucination_detector
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install --upgrade pip
+   pip install -r requirements.txt
+
+   (For Command Prompt, use: .venv\Scripts\activate)
+   (For macOS/Linux, use: source .venv/bin/activate)
+
+
+2. TRAIN MODELS
+   -----------------------------------------------
+   python train_models.py
+
+   You can override hyperparameters: e.g. 
+   `python train_models.py --sample-size 8000 --epochs 4 --batch-size 16`
+
+   This will:
+   - Download TruthfulQA dataset (auto-capped at 5000 samples)
+   - Train DistilBERT NLI model for 3 epochs (default)
+   - Build TF-IDF vectorizer from evidence corpus
+   - Train hallucination classifier
+   - Save models to models/ directory
+   - Display final metrics
+
+   Expected time: 5-15 minutes on standard CPU
+
+
+3. START WEB APPLICATION
+   -----------------------------------------------
+   streamlit run app.py
+
+   Opens at: http://localhost:8501
+   
+   Features:
+   - Model performance dashboard
+   - Text input for analysis
+   - Hallucination risk score (0.0-1.0)
+   - Claim-level breakdown with verdicts
+   - Retrieved evidence display
+
+
+KEY DESIGN FEATURES
+===================
+
+✓ Two-Stage Architecture
+  Stage 1: NLI model for claim-evidence classification
+  Stage 2: Hallucination classifier with statistical features
+
+✓ Strict Feature Consistency
+  6 features: contradiction_ratio, entailment_ratio, mean_confidence,
+              std_confidence, min_confidence, max_confidence
+  Ordered consistently between training and inference
+
+✓ Proper Model Persistence
+  - explicit save_models() and load_models() functions
+  - Feature schema validation prevents mismatch errors
+  - Metrics dictionary with NLI accuracy and classifier metrics
+
+✓ Real Evaluation Metrics
+  - Stratified train-test split
+  - Accuracy, Precision, Recall, F1 Score
+  - No fake or placeholder metrics
+
+✓ CPU-Compatible
+  - Runs on CPU without GPU
+  - Suitable for standard servers
+  - Works on Windows, macOS, Linux
+
+✓ Extensible Design
+  - Easy to replace TF-IDF with Sentence-BERT embeddings
+  - Simple to increase dataset size (auto-capped, no overflow)
+  - Straightforward to add new features
+  - Clean separation of training and inference
+
+✓ Production-Ready
+  - Handles edge cases gracefully
+  - Prevents feature dimension mismatch
+  - No unused imports or placeholder logic
+  - Professional Streamlit UI (dark theme, no emojis)
+
+
+ARCHITECTURE DETAILS
+====================
+
+NLI Model:
+  - Base: distilbert-base-uncased
+  - Task: Binary classification (entailment/contradiction)
+  - Dataset: TruthfulQA (generation split)
+  - Validation Accuracy Target: ≥ 0.85
+
+Hallucination Classifier:
+  - Algorithm: LogisticRegression
+  - Class weights: balanced
+  - Max iterations: ≥ 500
+  - Features: 6 statistical features from claim-level NLI results
+  - Accuracy Target: ≥ 0.85
+
+Evidence Retrieval:
+  - Method: TF-IDF vectorization
+  - Top-K retrieval: 3 most similar documents
+  - Corpus: Built from TruthfulQA questions and answers
+
+
+TROUBLESHOOTING
+================
+
+Q: "Model artifacts missing"
+A: Run: python train_models.py
+
+Q: Out of memory
+A: Reduce sample_size in train_models.py (e.g., sample_size=1000)
+
+Q: Models directory not created
+A: Let training complete, models/ is created automatically
+
+Q: Slow inference
+A: This is normal on CPU. Typical: 2-5 seconds per analysis
+
+Q: Feature schema mismatch error
+A: You modified features after training. Retrain: python train_models.py
+
+
+FILE STRUCTURE
+==============
+
+ml_pipeline.py:
+  - Config dataclass
+  - NLIDataset class
+  - EvidenceRetriever class
+  - train_nli_model() function
+  - train_hallucination_classifier() function
+  - save_models() function
+  - load_models() function
+  - predict_hallucination() function
+
+train_models.py:
+  - Main entry point for training
+  - Orchestrates both training stages
+  - Displays metrics and saves models
+
+app.py:
+  - Streamlit interface
+  - Model loading with caching
+  - Text analysis and visualization
+  - Claim-level breakdown display
+
+requirements.txt:
+  - All Python dependencies
+  - CPU version of PyTorch
+
+
+NEXT STEPS
+==========
+
+1. Review README.md for full documentation
+2. Examine ml_pipeline.py for implementation details
+3. Study FEATURE_COLUMNS for feature engineering
+4. Explore app.py for UI customization
+5. Check train_models.py for training configuration
+
+For production deployment, consider:
+- Container orchestration (Docker)
+- Cloud platforms (Render, AWS, Google Cloud)
+- Model versioning and monitoring
+- API endpoints (FastAPI)
+- Advanced amodel evaluation
